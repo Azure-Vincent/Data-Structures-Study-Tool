@@ -1,4 +1,4 @@
-import { h, clear, md, stickyWhenFits } from '../ui/dom.js';
+import { h, clear, md, stickyWhenFits, pageHead } from '../ui/dom.js';
 import { LESSONS, LESSON_BY_ID } from '../content/lessons.js';
 import { MODULES, MODULE_BY_ID } from '../content/concepts.js';
 import { TEMPLATE_BY_ID } from '../exercises/registry.js';
@@ -100,7 +100,7 @@ export function lessonView(ctx, id, at) {
   });
   syncOutline();
   root.append(
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, `Learning Module ${M.n} of ${MODULES.length}`), h('h1', {}, lesson.title), h('div', { class: 'subtitle' }, M.summary)), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => ctx.go(`#/practice/new/module/${lesson.id}`) }, 'Practice this module'))),
+    pageHead({ eyebrow: `Learning Module ${M.n} of ${MODULES.length}`, title: lesson.title, subtitle: M.summary, actions: h('button', { class: 'btn', onclick: () => ctx.go(`#/practice/new/module/${lesson.id}`) }, 'Practice this module') }),
     h('div', { class: 'lesson-progress' }, h('div', { class: 'bar' }, progBar), progTxt),
     grid,
   );
@@ -241,7 +241,7 @@ export function lessonView(ctx, id, at) {
         };
         make(M.n * 1000 + idx * 17 + (store.lesson(lesson.id).done.includes(keys[idx]) ? randomSeed() : 0));
         // a "write it yourself" task has one fixed goal, so there is no other variation to offer
-        card.append(host, isWriting(s) ? null : h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn small ghost', onclick: () => make(randomSeed()) }, 'New variation')));
+        card.append(host, isWriting(s) ? null : h('div', { class: 'row mt-2' }, h('button', { class: 'btn small ghost', onclick: () => make(randomSeed()) }, 'New variation')));
         break;
       }
       case 'demo':
@@ -265,7 +265,7 @@ export function lessonView(ctx, id, at) {
           h('p', { class: 'prose' }, s.prompt),
           h('p', { class: 'small muted' }, 'Ungraded: the app does not check free-text pseudocode. Write yours first, then compare it line by line with the model.'),
           ta,
-          h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn', onclick: () => { clear(model).append(h('h3', { style: { marginTop: '10px' } }, 'Model pseudocode'), h('pre', { class: 'code' }, s.model), h('p', { class: 'small' }, 'Check: does yours handle the empty list? Does it avoid losing access? Does it free removed nodes?')); done(idx); } }, 'Compare with the model')),
+          h('div', { class: 'row mt-2' }, h('button', { class: 'btn', onclick: () => { clear(model).append(h('h3', { class: 'mt-3' }, 'Model pseudocode'), h('pre', { class: 'code' }, s.model), h('p', { class: 'small' }, 'Check: does yours handle the empty list? Does it avoid losing access? Does it free removed nodes?')); done(idx); } }, 'Compare with the model')),
           model,
         );
         break;
@@ -304,7 +304,7 @@ export function lessonView(ctx, id, at) {
         { class: 'section-card finish-card' },
         h('div', { class: 'badge', 'aria-hidden': 'true' }, '✓'),
         h('h2', {}, `Module complete: ${lesson.title}`),
-        h('p', { class: 'prose' }, 'The concepts of this module now appear in Practice Exercises with new values and less guidance. A concept is mastered after several independent correct answers across different exercise types. The Knowledge Assessment for this module tests it without hints.'),
+        h('p', { class: 'prose' }, 'The concepts of this module now appear in Practice Exercises with new values and less guidance. A concept is mastered after several independent correct answers across different exercise types. The Knowledge Assessment for this module tests it without worked steps or follow-up exercises.'),
         h(
           'div',
           { class: 'row' },
@@ -327,7 +327,7 @@ export function modulesView(ctx) {
   return h(
     'div',
     { class: 'modules' },
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Curriculum'), h('h1', {}, 'Learning Modules'), h('div', { class: 'subtitle' }, 'Seven modules, each combining explanations, visualizations, step-by-step algorithm execution, pseudocode, C++ implementation and exercises. The modules build on each other and are intended to be studied in order.'))),
+    pageHead({ eyebrow: 'Learning', title: 'Learning Modules', subtitle: 'Seven modules, each combining explanations, visualizations, step-by-step algorithm execution, pseudocode, C++ implementation and exercises. The modules build on each other and are intended to be studied in order.' }),
     h(
       'ol',
       { class: 'module-list' },

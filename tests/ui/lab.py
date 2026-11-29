@@ -2,6 +2,8 @@
 # Requires:  pip install playwright && python -m playwright install chromium
 import os; os.makedirs('shots', exist_ok=True)
 from playwright.sync_api import sync_playwright
+# confirmations use the app's own <dialog>; accept every one automatically
+AUTO_CONFIRM = "new MutationObserver(() => { const b = document.querySelector('dialog[open] [data-confirm]'); if (b) b.click(); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] })"
 BASE = 'http://localhost:5173/'
 WRONG = 'new_node = new Node(15)\nhead.next = new_node\nnew_node.next = head.next'
 
@@ -18,7 +20,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    pg.on('dialog', lambda d: d.accept())
+    pg.add_init_script(AUTO_CONFIRM)
     ok = lambda cond, msg: print(('PASS ' if cond else 'FAIL ') + msg)
 
     # 1. guided exercise: wrong order → lost reference with before/after

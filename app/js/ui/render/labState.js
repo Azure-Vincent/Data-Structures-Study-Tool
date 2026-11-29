@@ -201,7 +201,7 @@ export function renderVariables(st, prev, { lines = true } = {}) {
         return h('tr', { class: changed ? 'changed' : '' }, h('td', {}, name), h('td', {}, isRef(v) ? [h('span', { class: 'addr' }, `@${v.ref}`), h('span', { class: 'val' }, st.nodes[v.ref]?.freed ? '  → deleted node' : `  → node with data ${dataText(st.nodes[v.ref]?.data)}`)] : v === null ? h('span', { class: 'addr' }, 'NULL') : fmt(st, v)), h('td', { class: 'small muted' }, kind));
       });
     wrap.append(
-      h('div', { class: 'lab-frame' + (isTop ? ' top' : '') }, h('div', { class: 'lab-frame-title' }, fr.fn === 'main' ? 'Global variables' : `${fr.fn}() — ${isTop ? 'running now' : 'waiting'}${fr.callLine && lines ? `, called on line ${fr.callLine}` : ''}`), rows.length ? h('table', { class: 'vars-table' }, rows) : h('p', { class: 'small muted', style: { margin: '4px 0' } }, 'No variables yet.')),
+      h('div', { class: 'lab-frame' + (isTop ? ' top' : '') }, h('div', { class: 'lab-frame-title' }, fr.fn === 'main' ? 'Global variables' : `${fr.fn}() — ${isTop ? 'running now' : 'waiting'}${fr.callLine && lines ? `, called on line ${fr.callLine}` : ''}`), rows.length ? h('table', { class: 'vars-table' }, rows) : h('p', { class: 'small muted mt-1 mb-1' }, 'No variables yet.')),
     );
   });
   return wrap;

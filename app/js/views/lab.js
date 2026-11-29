@@ -1,7 +1,7 @@
 // Pseudocode Lab: write pseudocode, run it step by step on a simulated heap and
 // watch the structure change. Guided exercises are graded on test cases; free
 // mode lets you pick or build any starting structure.
-import { h, clear, md, pill, steadyLabel } from '../ui/dom.js';
+import { h, clear, md, pill, steadyLabel, confirmDialog, pageHead } from '../ui/dom.js';
 import { MODULE_BY_ID } from '../content/concepts.js';
 import { steadyPanel } from '../ui/steady.js';
 import { icon } from '../ui/icons.js';
@@ -48,7 +48,7 @@ function referencePanel(onTry) {
     'section',
     { class: 'panel lab-ref', 'aria-label': 'Syntax reference' },
     h('div', { class: 'panel-title' }, h('h3', {}, 'Syntax reference')),
-    h('p', { class: 'small muted', style: { marginTop: 0 } }, 'One statement per line. A block opens with then or do at the end of a line and closes with end if, end while, end for or end function. Keywords are not case-sensitive; variable names are.'),
+    h('p', { class: 'small muted mt-0' }, 'One statement per line. A block opens with then or do at the end of a line and closes with end if, end while, end for or end function. Keywords are not case-sensitive; variable names are.'),
     REFERENCE.map((sec) => h('details', { class: 'lab-ref-sec', open: sec.title === 'Nodes and pointers' }, h('summary', {}, sec.title), h('table', { class: 'lab-ref-table' }, sec.rows.map(([ex, text]) => h('tr', {}, h('td', {}, codeBlock(ex)), h('td', {}, text)))))),
     h('details', { class: 'lab-ref-sec' }, h('summary', {}, 'Safety and limits'), h('ul', { class: 'small' }, LIMITS_TEXT.map((t) => h('li', {}, t)))),
     h('details', { class: 'lab-ref-sec' }, h('summary', {}, 'Not supported'), h('ul', { class: 'small' }, UNSUPPORTED.map((t) => h('li', {}, t)))),
@@ -136,8 +136,8 @@ export function labView(ctx, a, b, { drill = null } = {}) {
   root.append(
     ...[
     drill
-      ? h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, `Cumulative Review · exercise ${drill.pos + 1} of ${drill.total}`), h('h1', {}, ex.title), h('div', { class: 'subtitle' }, 'Write the operation from memory, execute it on the diagram and check it. The result determines when this exercise is scheduled again.')), refBtn)
-      : h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Pseudocode Lab'), h('h1', {}, 'Pseudocode Development'), h('div', { class: 'subtitle' }, 'Write pseudocode, execute it line by line and observe every node, pointer and variable change.')), refBtn),
+      ? pageHead({ eyebrow: `Cumulative Review · exercise ${drill.pos + 1} of ${drill.total}`, title: ex.title, subtitle: 'Write the operation from memory, execute it on the diagram and check it. The result determines when this exercise is scheduled again.', actions: refBtn })
+      : pageHead({ eyebrow: 'Practice and Application', title: 'Pseudocode Development', subtitle: 'Write pseudocode, execute it line by line and observe every node, pointer and variable change.', actions: refBtn }),
     drill
       ? null
       : h(
@@ -181,7 +181,7 @@ export function labView(ctx, a, b, { drill = null } = {}) {
           reviewed ? null : h('button', { class: 'btn small ghost', title: 'Recorded as not recalled: the exercise is scheduled again in 10 minutes', onclick: () => { drill.review('again'); drill.next(); } }, 'Skip exercise'),
           h('button', { class: 'btn small', onclick: () => drill.end() }, 'End session'),
         ),
-        h('div', { class: 'lab-goal' }, h('div', { class: 'row', style: { marginBottom: '6px' } }, pill(S.render === 'none' ? 'Array' : S.label, 'type'), pill(MODULE_BY_ID[ex.module].title)), md(`**Goal.** ${ex.goal}`, 'prose lab-goal-text')),
+        h('div', { class: 'lab-goal' }, h('div', { class: 'row mb-2' }, pill(S.render === 'none' ? 'Array' : S.label, 'type'), pill(MODULE_BY_ID[ex.module].title)), md(`**Goal.** ${ex.goal}`, 'prose lab-goal-text')),
       );
     }
     if (mode === 'guided') {
@@ -199,8 +199,8 @@ export function labView(ctx, a, b, { drill = null } = {}) {
       );
       ctxPanel.append(
         ...[
-        drill ? null : h('div', { class: 'row lab-picker' }, h('label', { class: 'inline small' }, h('b', {}, 'Exercise'), sel), h('button', { class: 'btn small', disabled: i === 0, onclick: () => ctx.go(`#/lab/${EXERCISES[i - 1].id}`), 'aria-label': 'Previous exercise' }, '←'), h('button', { class: 'btn small', disabled: i === EXERCISES.length - 1, onclick: () => ctx.go(`#/lab/${EXERCISES[i + 1].id}`), 'aria-label': 'Next exercise' }, '→'), h('span', { class: 'small muted' }, `${i + 1} of ${EXERCISES.length} · ${Object.keys(lab.solved).length} solved`)),
-        drill ? null : h('div', { class: 'lab-goal' }, h('div', { class: 'row', style: { marginBottom: '6px' } }, pill(S.label, 'type'), pill(MODULE_BY_ID[ex.module].title), ex.extension ? pill('Extension', 'supp') : null, lab.solved[ex.id] ? h('span', { class: 'lvl mastered' }, 'solved') : null), h('h2', {}, ex.title), md(`**Goal.** ${ex.goal}`, 'prose lab-goal-text')),
+        drill ? null : h('div', { class: 'row lab-picker' }, h('label', { class: 'inline small' }, h('b', {}, 'Exercise'), sel), h('div', { class: 'lab-nav' }, h('button', { class: 'btn small', disabled: i === 0, onclick: () => ctx.go(`#/lab/${EXERCISES[i - 1].id}`), 'aria-label': 'Previous exercise', title: 'Previous exercise' }, '←'), h('button', { class: 'btn small', disabled: i === EXERCISES.length - 1, onclick: () => ctx.go(`#/lab/${EXERCISES[i + 1].id}`), 'aria-label': 'Next exercise', title: 'Next exercise' }, '→'), h('span', { class: 'small muted' }, `${i + 1} of ${EXERCISES.length} · ${Object.keys(lab.solved).length} solved`))),
+        drill ? null : h('div', { class: 'lab-goal' }, h('div', { class: 'row mb-2' }, pill(S.label, 'type'), pill(MODULE_BY_ID[ex.module].title), ex.extension ? pill('Extension', 'supp') : null, lab.solved[ex.id] ? h('span', { class: 'lvl mastered' }, 'solved') : null), h('h2', {}, ex.title), md(`**Goal.** ${ex.goal}`, 'prose lab-goal-text')),
         h(
           'div',
           { class: 'lab-tests' },
@@ -247,10 +247,10 @@ export function labView(ctx, a, b, { drill = null } = {}) {
       input = [h('label', { class: 'inline' }, S.render === 'tree' ? 'Level order' : 'Values', vIn), h('button', { class: 'btn primary', onclick: () => build({ structure, values: parseValues(vIn.value) }) }, 'Build'), h('button', { class: 'btn ghost', onclick: () => build({ structure, values: [] }) }, 'Start empty')];
     }
     const exSel = h('select', { 'aria-label': 'Load an example' }, h('option', { value: '' }, 'Load an example…'), EXAMPLES[structure].map((x, i) => h('option', { value: i }, x.title)));
-    exSel.addEventListener('change', () => {
+    exSel.addEventListener('change', async () => {
       if (exSel.value === '') return;
       const x = EXAMPLES[structure][Number(exSel.value)];
-      if (editor.getValue().trim() && editor.getValue() !== x.code && !window.confirm('Replace the code in the editor with this example?')) {
+      if (editor.getValue().trim() && editor.getValue() !== x.code && !(await confirmDialog({ title: 'Replace the code?', message: 'The code in the editor is replaced with the selected example.', confirm: 'Replace code' }))) {
         exSel.value = '';
         return;
       }
@@ -259,9 +259,10 @@ export function labView(ctx, a, b, { drill = null } = {}) {
       if (x.values) build({ structure, values: x.values });
     });
     ctxPanel.append(
+      h('h2', { class: 'lab-free-title' }, `Free mode: ${S.label.toLowerCase()}`),
       h('div', { class: 'row' }, h('label', { class: 'inline' }, h('b', {}, 'Structure'), sSel), input, h('span', { class: 'spacer' }), exSel),
-      h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, S.valuesHelp, S.render === 'none' ? null : [' Pointer variables: ', S.roots.length ? S.roots.join(', ') : 'G (graph), s (start vertex)', '.']),
-      h('div', { class: 'callout', style: { marginBottom: 0 } }, h('span', { class: 'tag' }, 'Free mode'), h('div', { class: 'small' }, 'Free mode has no goal: execution errors (NULL dereferences, deleted nodes, undefined variables, nonterminating loops) and structural problems (unreachable nodes, cycles, broken links) are reported, but whether the final result is the intended one cannot be determined automatically. Compare the result with the expected one, or select a guided exercise, which is checked against test cases.')),
+      h('p', { class: 'small muted mt-2 mb-0' }, S.valuesHelp, S.render === 'none' ? null : [' Pointer variables: ', S.roots.length ? S.roots.join(', ') : 'G (graph), s (start vertex)', '.']),
+      h('p', { class: 'small muted mt-2 mb-0' }, 'Errors and structural problems (unreachable nodes, cycles, broken links) are reported as the program runs, but the result is not checked against a goal. Select a guided exercise to have your code checked on test cases.'),
     );
   }
 
@@ -303,15 +304,15 @@ export function labView(ctx, a, b, { drill = null } = {}) {
         'div',
         { class: 'row' },
         h('button', { class: 'btn small ghost', title: 'Re-indent by block structure', onclick: () => editor.replaceAll(reindent(editor.getValue())) }, 'Tidy indentation'),
-        h('button', { class: 'btn small ghost', onclick: () => {
-          if (editor.getValue() !== starterCode && !window.confirm(mode === 'guided' ? 'Replace your code with the starter code?' : 'Replace your code with the first example?')) return;
+        h('button', { class: 'btn small ghost', onclick: async () => {
+          if (editor.getValue() !== starterCode && !(await confirmDialog({ title: mode === 'guided' ? 'Reset to the starter code?' : 'Reset to the example?', message: mode === 'guided' ? 'Your code is replaced with the exercise’s starting code.' : 'Your code is replaced with the first example.', confirm: 'Replace code' }))) return;
           editor.replaceAll(starterCode);
         } }, mode === 'guided' ? 'Reset to starter' : 'Reset to example'),
       ),
     ),
     editor.el,
     status,
-    h('p', { class: 'kbd-help', style: { margin: '6px 0 0' } }, h('kbd', {}, 'Tab'), ' indents · ', h('kbd', {}, 'Shift'), '+', h('kbd', {}, 'Tab'), ' outdents · ', h('kbd', {}, RUN_KEY), '+', h('kbd', {}, 'Enter'), ' runs · ', h('kbd', {}, 'Esc'), ' then ', h('kbd', {}, 'Tab'), ' leaves the editor. Drafts are saved automatically.'),
+    h('p', { class: 'kbd-help mt-2 mb-0' }, h('kbd', {}, 'Tab'), ' indents · ', h('kbd', {}, 'Shift'), '+', h('kbd', {}, 'Tab'), ' outdents · ', h('kbd', {}, RUN_KEY), '+', h('kbd', {}, 'Enter'), ' runs · ', h('kbd', {}, 'Esc'), ' then ', h('kbd', {}, 'Tab'), ' leaves the editor. Drafts are saved automatically.'),
   );
 
   // ---------------------------------------------------------------- run column
@@ -352,8 +353,8 @@ export function labView(ctx, a, b, { drill = null } = {}) {
     clear(checkP);
     const hintBtn = hintsShown < ex.hints.length ? h('button', { class: 'btn', onclick: () => { hintsShown++; drawCheck(result); } }, `Hint ${hintsShown + 1} of ${ex.hints.length}`) : null;
     const solBtn = !revealed
-      ? h('button', { class: 'btn ghost', disabled: hintsShown < ex.hints.length, title: hintsShown < ex.hints.length ? 'Use the hints first' : '', onclick: () => {
-          if (!window.confirm(drill && !reviewed ? 'Show the solution? The review is then recorded as not recalled and the exercise is scheduled again in 10 minutes.' : 'Show the solution? The attempt will then not count as solved independently.')) return;
+      ? h('button', { class: 'btn ghost', disabled: hintsShown < ex.hints.length, title: hintsShown < ex.hints.length ? 'Use the hints first' : '', onclick: async () => {
+          if (!(await confirmDialog({ title: 'Show the solution?', message: drill && !reviewed ? 'The review is then recorded as not recalled and the exercise is scheduled again in 10 minutes.' : 'The attempt will then not count as solved independently.', confirm: 'Show solution' }))) return;
           revealed = true;
           if (drill && !reviewed) reviewed = { outcome: 'again', rec: drill.review('again') };
           drawCheck(result);
@@ -363,7 +364,7 @@ export function labView(ctx, a, b, { drill = null } = {}) {
     if (drill && reviewed) checkP.append(drillVerdict());
     checkP.append(
       h('div', { class: 'panel-title' }, h('h3', {}, 'Check against the goal')),
-      h('p', { class: 'small muted', style: { marginTop: 0 } }, `Runs your code on all ${ex.tests.length} test cases — each with a fresh copy of its starting structure — and compares the real final result with the goal.`),
+      h('p', { class: 'small muted mt-0' }, `Runs your code on all ${ex.tests.length} test cases — each with a fresh copy of its starting structure — and compares the real final result with the goal.`),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => runCheck() }, 'Check my solution'), hintBtn, solBtn),
       hintsShown ? h('ol', { class: 'lab-hints' }, ex.hints.slice(0, hintsShown).map((t) => h('li', { class: 'hint' }, t))) : null,
     );
@@ -483,10 +484,10 @@ export function labView(ctx, a, b, { drill = null } = {}) {
   function explainContent(x, i, note = '') {
     const step = x.steps[i];
     return [
-      h('div', { class: 'row', style: { marginBottom: '4px' } }, h('span', { class: `kind-badge k-${step.kind}` }, KIND_LABEL[step.kind] || step.kind), step.line ? h('span', { class: 'small muted' }, `line ${step.line}`) : null),
+      h('div', { class: 'row mb-1' }, h('span', { class: `kind-badge k-${step.kind}` }, KIND_LABEL[step.kind] || step.kind), step.line ? h('span', { class: 'small muted' }, `line ${step.line}`) : null),
       h('div', { class: `explain${step.kind === 'error' ? ' error' : ''}` }, x.syntax && i === 0 ? `Syntax error on line ${x.syntax.line}: ${x.syntax.message}` : step.text),
       step.hint || (x.syntax && i === 0 && x.syntax.hint) ? h('div', { class: 'hint' }, h('b', {}, 'How to fix it'), step.hint || x.syntax.hint) : null,
-      note ? h('p', { class: 'small muted', style: { margin: '6px 0 0' } }, note) : null,
+      note ? h('p', { class: 'small muted mt-2 mb-0' }, note) : null,
     ];
   }
   function diagramContent(x, i) {
@@ -504,8 +505,8 @@ export function labView(ctx, a, b, { drill = null } = {}) {
     return [
       colls ? [h('div', { class: 'panel-title' }, h('h3', {}, 'Queues, stacks, sets, arrays')), colls] : null,
       h('div', { class: 'panel-title', style: colls ? { marginTop: '12px' } : null }, h('h3', {}, 'Output'), out.length > OUTPUT_LINES ? h('button', { class: 'btn ghost small', 'aria-pressed': String(allOutput), onclick: () => { allOutput = !allOutput; steady.out.reset(); draw(); } }, allOutput ? 'Show the last lines' : `Show all ${out.length} lines`) : null),
-      shownOut.length < out.length ? h('p', { class: 'small muted', style: { margin: '0 0 4px' } }, `… ${out.length - shownOut.length} earlier lines`) : null,
-      out.length ? h('pre', { class: 'lab-output' }, shownOut.join('\n')) : h('p', { class: 'small muted', style: { margin: 0 } }, 'Nothing printed yet.'),
+      shownOut.length < out.length ? h('p', { class: 'small muted mt-0 mb-1' }, `… ${out.length - shownOut.length} earlier lines`) : null,
+      out.length ? h('pre', { class: 'lab-output' }, shownOut.join('\n')) : h('p', { class: 'small muted m-0' }, 'Nothing printed yet.'),
     ];
   }
 
@@ -575,7 +576,7 @@ export function labView(ctx, a, b, { drill = null } = {}) {
       is.hint ? h('div', { class: 'small muted' }, is.hint) : null,
       h(
         'div',
-        { class: 'row', style: { marginTop: '6px' } },
+        { class: 'row mt-2' },
         is.step > 0 ? h('button', { class: 'btn small', onclick: () => gotoStep(is.step) }, 'Go to this step') : null,
         is.step > 0 && is.category !== 'syntax' ? h('button', { class: 'btn small', onclick: () => { gotoStep(is.step - 1); editor.focus(); } }, 'Undo this step') : null,
         canCompare ? h('button', { class: 'btn small ghost', 'aria-expanded': String(open), onclick: () => { openIssue = open ? null : key; steady.problems.reset(); drawProblems(); steady.problems.grow(); } }, open ? 'Hide before / after' : 'Show before / after') : null,
@@ -606,7 +607,7 @@ export function labView(ctx, a, b, { drill = null } = {}) {
       const warnings = list.filter((y) => y.severity !== 'note').length;
       if (mode === 'free') out.push(h('div', { class: 'feedback info small' }, warnings ? 'The run finished with the problems above.' : 'The run finished with no errors and no structural problems.', ' Without a stated goal the lab can’t tell whether this is the result you meant — compare it with what you expected.'));
       else out.push(h('div', { class: 'feedback info small' }, 'The run finished on this test case. Use “Check my solution” to test every case against the goal.'));
-    } else if (!sorted.length) out.push(h('p', { class: 'small muted', style: { margin: 0 } }, i === 0 ? 'Problems appear here as the program runs: syntax and runtime errors stop it; logic warnings (lost nodes, cycles, broken links) and notes about temporary states don’t.' : 'No problems so far.'));
+    } else if (!sorted.length) out.push(h('p', { class: 'small muted m-0' }, i === 0 ? 'Problems appear here as the program runs: syntax and runtime errors stop it; logic warnings (lost nodes, cycles, broken links) and notes about temporary states don’t.' : 'No problems so far.'));
     return out;
   }
   function drawProblems() {
@@ -623,7 +624,7 @@ export function labView(ctx, a, b, { drill = null } = {}) {
       ol.append(h('li', { class: [k === i ? 'cur' : '', s2.kind === 'error' ? 'bad' : '', s2.issues.some((y) => y.severity !== 'note') ? 'warn' : ''].join(' '), title: s2.text, onclick: () => gotoStep(k) }, h('span', { class: 'k' }, `${k}${s2.line ? ` · L${s2.line}` : ''}`), h('span', { class: `kind-badge k-${s2.kind}` }, KIND_LABEL[s2.kind] || s2.kind), ' ', s2.text));
     }
     const more = i > 6 || x.steps.length > i + 4 ? h('button', { class: 'btn ghost small', 'aria-pressed': String(moreHistory), onclick: () => { moreHistory = !moreHistory; steady.history.reset(); drawHistory(); steady.history.grow(); scheduleMeasure(); } }, moreHistory ? 'Show fewer' : 'Show more') : null;
-    return [h('div', { class: 'panel-title' }, h('h3', {}, 'Execution history'), h('span', { class: 'small muted' }, 'click a step to jump to it'), more), from > 0 ? h('p', { class: 'small muted', style: { margin: '0 0 4px' } }, `… ${from} earlier step${from === 1 ? '' : 's'}`) : null, ol].filter(Boolean);
+    return [h('div', { class: 'panel-title' }, h('h3', {}, 'Execution history'), h('span', { class: 'small muted' }, 'click a step to jump to it'), more), from > 0 ? h('p', { class: 'small muted mt-0 mb-1' }, `… ${from} earlier step${from === 1 ? '' : 's'}`) : null, ol].filter(Boolean);
   }
   function drawHistory() {
     clear(historyP).append(...historyContent(exe, exe.index));

@@ -1,4 +1,4 @@
-import { h, clear } from '../ui/dom.js';
+import { h, clear, pageHead } from '../ui/dom.js';
 import { REPAIRS, makeRepair } from '../exercises/repair.js';
 import { renderExercise } from '../ui/exercise.js';
 import { randomSeed } from '../core/rng.js';
@@ -8,9 +8,9 @@ export function repairView(ctx, which) {
   let id = REPAIRS.find((r) => r.id === which) ? which : REPAIRS[0].id;
   const root = h('div');
   const list = h('div', { class: 'seg', role: 'toolbar', 'aria-label': 'Debugging scenarios' });
-  const host = h('div', { style: { marginTop: '12px' } });
+  const host = h('div', { class: 'mt-3' });
   root.append(
-    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Algorithm Debugging'), h('div', { class: 'subtitle' }, 'Each scenario shows a data structure damaged by an incorrect sequence of operations. Identify the first incorrect operation, undo it and apply the correct one.'))),
+    pageHead({ eyebrow: 'Practice and Application', title: 'Algorithm Debugging', subtitle: 'Each scenario shows a data structure damaged by an incorrect sequence of operations. Identify the first incorrect operation, undo it and apply the correct one.' }),
     list,
     host,
   );

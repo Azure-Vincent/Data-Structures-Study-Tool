@@ -3,7 +3,7 @@
 // the Lab's review mode (editor, diagram, step-by-step execution, automatic
 // check) and the check decides when the item is scheduled again (see
 // progress/drills.js).
-import { h, clear, pill } from '../ui/dom.js';
+import { h, clear, pill, confirmDialog, pageHead } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { labView } from './lab.js';
 import { DRILL_DECK, DRILL_BY_ID, DRILL_TOPICS, DRILL_INTERVALS, dueCards, newCards, newLeftToday, sessionCards, aheadCards, forecast, cardStatus, whenText, REMEMBERED_BOX } from '../progress/drills.js';
@@ -115,7 +115,7 @@ function overview(ctx) {
     const counts = last ? Object.values(last).reduce((m, r) => ((m[r] = (m[r] || 0) + 1), m), {}) : null;
 
     clear(root).append(
-      h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Pseudocode Development'), h('h1', {}, 'Cumulative Review'), h('div', { class: 'subtitle' }, 'Spaced review of the pseudocode operations from every module. Each operation is written from memory and executed on the diagram; it is scheduled again after an interval that grows with every successful review and shortens after a difficult one.'))),
+      pageHead({ eyebrow: 'Pseudocode Development', title: 'Cumulative Review', subtitle: 'Spaced review of the pseudocode operations from every module. Each operation is written from memory and executed on the diagram; it is scheduled again after an interval that grows with every successful review and shortens after a difficult one.' }),
       h(
         'div',
         { class: 'stats drill-stats' },
@@ -174,15 +174,18 @@ function overview(ctx) {
 
 function forecastStrip(counts, now) {
   const max = Math.max(1, ...counts);
-  const day = (i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : new Date(now + i * 864e5).toLocaleDateString(undefined, { weekday: 'short' }));
+  // short labels fit seven columns on a phone; the full date is in each column's tooltip and accessible name
+  const date = (i) => new Date(now + i * 864e5);
+  const day = (i) => (i === 0 ? 'Today' : date(i).toLocaleDateString(undefined, { weekday: 'short' }));
+  const full = (i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : date(i).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
   return h(
     'div',
     { class: 'panel drill-forecast', 'aria-label': 'Reviews due in the next 7 days' },
-    h('div', { class: 'panel-title' }, h('h3', {}, 'Upcoming reviews'), h('span', { class: 'small muted' }, counts.some(Boolean) ? 'reviews due each day' : 'No reviews are scheduled. Reviewed exercises appear here on the day they are due.')),
+    h('div', { class: 'panel-title' }, h('h2', {}, 'Upcoming reviews'), h('span', { class: 'small muted' }, counts.some(Boolean) ? 'reviews due each day' : 'No reviews are scheduled. Reviewed exercises appear here on the day they are due.')),
     h(
       'div',
       { class: 'drill-forecast-bars' },
-      counts.map((n, i) => h('div', { class: 'drill-day', title: `${day(i)}: ${n} review${n === 1 ? '' : 's'}` }, h('span', { class: 'n' }, n ? String(n) : ''), h('span', { class: 'bar', style: { height: `${(n / max) * 100}%` } }), h('span', { class: 'small muted' }, day(i)))),
+      counts.map((n, i) => h('div', { class: 'drill-day', title: `${full(i)}: ${n} review${n === 1 ? '' : 's'}`, 'aria-label': `${full(i)}: ${n} review${n === 1 ? '' : 's'}`, role: 'img' }, h('span', { class: 'n' }, n ? String(n) : ''), h('span', { class: 'bar', style: { height: `${(n / max) * 100}%` } }), h('span', { class: 'small muted' }, day(i)))),
     ),
   );
 }
@@ -200,9 +203,9 @@ function cardTile(ctx, c, rec, now) {
       {
         class: 'btn small',
         'aria-label': `Review “${ex.title}” now`,
-        onclick: () => {
+        onclick: async () => {
           const s = ctx.store.drillData().session;
-          if (s && !s.finished && s.index < s.ids.length && s.ids[s.index] !== c.id && !window.confirm(`This ends the current session (exercise ${s.index + 1} of ${s.ids.length}). Review this exercise instead?`)) return;
+          if (s && !s.finished && s.index < s.ids.length && s.ids[s.index] !== c.id && !(await confirmDialog({ title: 'End the current session?', message: `A session is in progress (exercise ${s.index + 1} of ${s.ids.length}). Reviewing this exercise ends it.`, confirm: 'Review this exercise' }))) return;
           startDrills(ctx, [c.id]);
         },
       },

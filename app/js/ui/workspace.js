@@ -259,7 +259,7 @@ function treeStrip(st) {
     'div',
     { style: { padding: '8px 12px', borderTop: '1px solid var(--rule)', background: 'var(--panel)' } },
     h('div', { class: 'frontier' }, h('span', { class: 'lbl' }, st.stack ? 'Stack (bottom → top)' : 'Call stack (bottom → top)'), chips(items, 'empty')),
-    h('div', { class: 'frontier', style: { marginTop: '4px' } }, h('span', { class: 'lbl' }, 'Output'), chips(st.output, 'nothing yet')),
+    h('div', { class: 'frontier mt-1' }, h('span', { class: 'lbl' }, 'Output'), chips(st.output, 'nothing yet')),
   );
 }
 
@@ -286,7 +286,7 @@ function varsView(st, prev) {
     const t = h('table', { class: 'vars-table' }, rows);
     const wrap = h('div', {}, t);
     if (frames.length) wrap.append(h('p', { class: 'small', style: { margin: '8px 0 2px' } }, h('b', {}, 'Call stack (top first)')), h('table', { class: 'vars-table' }, [...frames].reverse().map((f, k) => h('tr', {}, h('td', {}, `#${frames.length - 1 - k} ${f.fn}`), h('td', {}, `start = ${fmtPtr(f.arg)}${f.ret != null ? `  returns ${f.ret}` : ''}`)))));
-    wrap.append(h('p', { class: 'small muted', style: { margin: '6px 0 0' } }, 'Pointer values are ADDRESSES; the data they lead to is shown after →.'));
+    wrap.append(h('p', { class: 'small muted mt-2 mb-0' }, 'Pointer values are ADDRESSES; the data they lead to is shown after →.'));
     return wrap;
   }
   if (st.type === 'graph') {

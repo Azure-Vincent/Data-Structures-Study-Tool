@@ -69,7 +69,7 @@ export function createWalkthrough(ex, opts = {}) {
     controls,
     h('div', { class: 'walk-grid' }, diagram, explainP, varsP, outP, codeP),
     histP,
-    labBtn ? h('div', { class: 'row', style: { marginTop: '8px' } }, labBtn, h('span', { class: 'small muted' }, 'Experiment with it: change values, break it on purpose, see what the Lab reports.')) : null,
+    labBtn ? h('div', { class: 'row mt-2' }, labBtn, h('span', { class: 'small muted' }, 'Experiment with it: change values, break it on purpose, see what the Lab reports.')) : null,
   );
 
   function load(i) {
@@ -157,7 +157,7 @@ export function createWalkthrough(ex, opts = {}) {
       colls ? h('div', { class: 'panel-title' }, h('h3', {}, 'Collections')) : null,
       colls,
       h('div', { class: 'panel-title', style: colls ? { marginTop: '10px' } : null }, h('h3', {}, 'Output')),
-      out.length ? h('pre', { class: 'lab-output' }, out.join('\n')) : h('p', { class: 'small muted', style: { margin: 0 } }, 'Nothing printed yet.'),
+      out.length ? h('pre', { class: 'lab-output' }, out.join('\n')) : h('p', { class: 'small muted m-0' }, 'Nothing printed yet.'),
     ];
   }
   // history: the latest steps only, with "Show all"

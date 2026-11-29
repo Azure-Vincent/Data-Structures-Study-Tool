@@ -46,7 +46,7 @@ export function pickForConcept(concept, rng, { avoidTypes = [], guidance = 'less
 /**
  * mode: 'mixed' | 'review' | 'module' | 'concept' | 'assessment'
  * An assessment draws from one module (or every module when module is null)
- * and gives no guidance: the learner works without hints or worked steps.
+ * and gives no guidance: the learner works without worked steps (a hint may be taken, but the answer then does not count as independent).
  * Returns a session object (serialisable).
  */
 export function buildSession(store, { mode = 'mixed', module = null, concept = null, size = 8, seed = randomSeed(), timed = false } = {}) {

@@ -2,6 +2,8 @@
 # Requires:  pip install playwright && python -m playwright install chromium
 import os; os.makedirs('shots', exist_ok=True)
 from playwright.sync_api import sync_playwright, expect
+# confirmations use the app's own <dialog>; accept every one automatically
+AUTO_CONFIRM = "new MutationObserver(() => { const b = document.querySelector('dialog[open] [data-confirm]'); if (b) b.click(); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] })"
 BASE='http://localhost:5173/'
 def shot(pg,name): pg.screenshot(path=f'shots/{name}.png', full_page=True)
 
@@ -18,7 +20,7 @@ with sync_playwright() as p:
     errs=[]
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
-    pg.on('dialog', lambda d: d.accept())
+    pg.add_init_script(AUTO_CONFIRM)
     # 1. lesson 8 predict sim
     pg.goto(BASE+lesson_route(pg, 's:predict-the-intermediate-states-insert-15-at-pos')); pg.wait_for_timeout(400)
     asked=0
@@ -57,7 +59,7 @@ with sync_playwright() as p:
     # 3. practice session + resume after reload
     pg.goto(BASE+'#/practice/new/mixed'); pg.wait_for_timeout(500)
     t1 = pg.locator('.task h2').inner_text()
-    print('practice task 1:', t1, '|', pg.locator('.page-head .muted').first.inner_text())
+    print('practice task 1:', t1, '|', pg.locator('.page-head .page-meta').first.inner_text())
     pg.locator('button:has-text("Reveal solution")').click()
     pg.locator('button:has-text("Next exercise")').click(); pg.wait_for_timeout(300)
     t2 = pg.locator('.task h2').inner_text()
@@ -65,7 +67,7 @@ with sync_playwright() as p:
     pg.goto(BASE+'#/'); pg.wait_for_timeout(300)
     print('dashboard next:', pg.locator('.next-card p').inner_text())
     pg.locator('.next-card button').click(); pg.wait_for_timeout(400)
-    print('resumed task:', pg.locator('.task h2').inner_text(), '(expected', t2, ')', pg.locator('.page-head .muted').first.inner_text())
+    print('resumed task:', pg.locator('.task h2').inner_text(), '(expected', t2, ')', pg.locator('.page-head .page-meta').first.inner_text())
     shot(pg,'i4_practice')
     # 4. explore: run insertMid
     pg.goto(BASE+'#/explore/sll'); pg.wait_for_timeout(300)

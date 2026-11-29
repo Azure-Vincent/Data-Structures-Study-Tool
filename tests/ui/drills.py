@@ -7,6 +7,8 @@
 # grade (recalled / recalled with difficulty / not recalled) sets when each comes back.
 import os, sys
 from playwright.sync_api import sync_playwright
+# confirmations use the app's own <dialog>; accept every one automatically
+AUTO_CONFIRM = "new MutationObserver(() => { const b = document.querySelector('dialog[open] [data-confirm]'); if (b) b.click(); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] })"
 
 BASE = 'http://localhost:5173/'
 results = []
@@ -20,7 +22,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    pg.on('dialog', lambda d: d.accept())
+    pg.add_init_script(AUTO_CONFIRM)
     pg.goto(BASE + '#/review'); pg.wait_for_timeout(600)
     deck = pg.evaluate("import('./js/progress/drills.js').then(m => m.DRILL_DECK.length)")
     check('overview lists every card', pg.locator('.drill-card').count() == deck, f'{deck} cards')

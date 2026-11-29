@@ -98,7 +98,7 @@ The application is organized as seven **learning modules** and a set of practice
 | **Cumulative Review** | spaced review of every pseudocode operation from all modules |
 | **C++ Implementation** | all 34 complete programs in C++, with equivalent Python and pseudocode, stepped on the diagram |
 | **Algorithm Debugging** | damaged structures: identify the first incorrect operation, undo it and correct the structure |
-| **Knowledge Assessment** | module assessments and a comprehensive assessment without hints or worked steps |
+| **Knowledge Assessment** | module assessments and a comprehensive assessment without worked steps (hints remain available but an answer that uses one does not count as independent) |
 | **Learning Progress** | every concept with its attempts, mastery level and next review |
 
 ### Learning modules
@@ -137,6 +137,8 @@ A session contains every due exercise plus up to 5 new exercises per day, in mod
 **Pseudocode Development.** A parser and interpreter execute the pseudocode; nothing is evaluated as JavaScript. Nodes keep stable addresses (@100, @200, …), so a value change looks different from a pointer change. Feedback separates syntax errors, runtime errors (NULL dereferences, deleted nodes, undefined variables, nonterminating loops) and logic warnings (unreachable nodes, cycles, broken links), each with a before/after view of the step that caused it. 35 guided exercises are checked on several test cases, including empty and single-node structures and invalid positions. In free mode any starting structure can be built. The language is documented in `docs/PSEUDOCODE.md` and in the application's syntax reference.
 
 **Learning Progress.** A concept is mastered after at least 3 independent correct answers (no hints, no revealed solution, not fully guided) on at least 2 different exercise templates, with the latest attempt correct. Viewing a simulation or a revealed solution never counts. Progress can be exported, imported or reset under **Settings and Data**. Free-text reflections are marked **ungraded**; pseudocode is graded by running it.
+
+**Interface and accessibility.** Every page starts with the same header: the section it belongs to, a title, one sentence on what the page is for and its main actions. Colors, type sizes, spacing, control heights and focus rings come from one set of design tokens in `app/styles.css`, in light and dark themes (Settings and Data → Theme, or the system setting). The layout works from phone width (390 px) to desktop: the sidebar becomes a menu, wide tables become one card per row and controls get taller on touch screens. All controls work from the keyboard with a visible focus ring; confirmations open an accessible dialog (Escape cancels, focus returns to the button that opened it); status messages are announced to screen readers; mastery levels are shown by a filled ring as well as by color; text meets WCAG AA contrast in both themes; and animations are switched off when the system asks for reduced motion.
 
 **Saved progress from earlier versions** is migrated automatically: completed steps keep their stable keys and are counted in the module that now contains them, practice sessions and records refer to modules, review topics become modules, and saved pseudocode drafts use the standardized identifiers. Old links (`#/lesson/<n>/<step>`, `#/drills`, `#/explore/code`) open the corresponding pages.
 

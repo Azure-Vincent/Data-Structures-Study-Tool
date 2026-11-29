@@ -4,10 +4,12 @@ import os; os.makedirs('shots', exist_ok=True)
 # Answer every template through the real UI using the model answer and expect "Correct".
 import json, sys
 from playwright.sync_api import sync_playwright
+# confirmations use the app's own <dialog>; accept every one automatically
+AUTO_CONFIRM = "new MutationObserver(() => { const b = document.querySelector('dialog[open] [data-confirm]'); if (b) b.click(); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] })"
 BASE='http://localhost:5173/'
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None); pg=b.new_page(viewport={'width':1400,'height':1000})
-    errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
+    errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.add_init_script(AUTO_CONFIRM)
     pg.goto(BASE); pg.wait_for_timeout(300)
     ids = pg.evaluate("import('./js/exercises/registry.js').then(m=>m.TEMPLATES.map(t=>t.id))")
     bad=[]

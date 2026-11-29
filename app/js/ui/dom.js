@@ -156,10 +156,82 @@ export function md(text, cls = 'prose') {
   return div;
 }
 
-export function toast(msg, ms = 2200) {
-  const t = h('div', { class: 'toast', role: 'status' }, msg);
-  document.body.append(t);
-  setTimeout(() => t.remove(), ms);
+/** A short notification at the bottom of the window; several stack. kind: 'info' | 'ok' | 'bad'. */
+export function toast(msg, ms = 2600, kind = 'info') {
+  let host = document.querySelector('.toasts');
+  if (!host) {
+    host = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
+    document.body.append(host);
+  }
+  const t = h('div', { class: `toast ${kind}` }, msg);
+  host.append(t);
+  setTimeout(() => {
+    t.classList.add('leaving');
+    setTimeout(() => t.remove(), 200);
+  }, ms);
+}
+
+/**
+ * The page header every view starts with: a section label (where the page sits
+ * in the navigation), the title, a one-sentence description and optional actions.
+ */
+export function pageHead({ eyebrow = null, title, subtitle = null, meta = null, actions = null } = {}) {
+  return h(
+    'header',
+    { class: 'page-head' },
+    h('div', { class: 'page-head-text' }, eyebrow ? h('div', { class: 'eyebrow' }, eyebrow) : null, h('h1', {}, title), subtitle ? h('p', { class: 'subtitle' }, subtitle) : null, meta ? h('p', { class: 'page-meta' }, meta) : null),
+    actions ? h('div', { class: 'page-actions' }, actions) : null,
+  );
+}
+
+/** A consistent "nothing here yet" message: an icon, a sentence and an optional action. */
+export function emptyState(text, { icon: ico = null, action = null } = {}) {
+  return h('div', { class: 'empty' }, ico, h('p', {}, text), action);
+}
+
+/**
+ * On narrow screens a wide table becomes a list of cards: every cell gets the
+ * text of its column header as a label (CSS: table.stack-sm). Returns the table.
+ */
+export function stackTable(table) {
+  // a column whose heading is only for screen readers (an action column) gets no visible label
+  const heads = [...table.querySelectorAll('thead th')].map((th) => (th.querySelector('.sr-only') ? '' : th.textContent.trim()));
+  for (const tr of table.querySelectorAll('tbody tr')) [...tr.children].forEach((cell, i) => heads[i] && cell.setAttribute('data-label', heads[i]));
+  table.classList.add('stack-sm');
+  return table;
+}
+
+let dialogSeq = 0;
+/**
+ * An accessible confirmation dialog (a modal <dialog>): focus moves into it and
+ * returns afterwards, Escape cancels. Resolves to true when confirmed. For a
+ * destructive action (danger) the Cancel button has the initial focus.
+ */
+export function confirmDialog({ title, message = '', confirm = 'Confirm', cancel = 'Cancel', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const id = `dlg${++dialogSeq}`;
+    const prev = document.activeElement;
+    const ok = h('button', { class: `btn ${danger ? 'danger-solid' : 'primary'}`, value: 'confirm', 'data-confirm': '' }, confirm);
+    const no = h('button', { class: 'btn', value: 'cancel' }, cancel);
+    const dlg = h(
+      'dialog',
+      { class: 'dialog', 'aria-labelledby': `${id}-t`, 'aria-describedby': message ? `${id}-m` : null },
+      h('form', { method: 'dialog' }, h('h2', { id: `${id}-t` }, title), message ? h('p', { id: `${id}-m` }, message) : null, h('div', { class: 'dialog-actions' }, no, ok)),
+    );
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      if (prev && typeof prev.focus === 'function' && document.contains(prev)) prev.focus();
+      resolve(dlg.returnValue === 'confirm');
+    });
+    // a click on the backdrop (outside the box) cancels
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close('cancel');
+    });
+    document.body.append(dlg);
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+    (danger ? no : ok).focus();
+  });
 }
 
 export function download(filename, text, type = 'application/json') {
