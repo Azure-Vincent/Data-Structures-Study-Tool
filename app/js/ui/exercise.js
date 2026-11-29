@@ -1,6 +1,6 @@
 // Renders one exercise (any kind) with hints, checking, solution replay,
 // feedback and follow-up actions.
-import { h, clear, md, pill } from './dom.js';
+import { h, clear, md, pill, confirmDialog } from './dom.js';
 import { renderVisual } from './render/visual.js';
 import { renderList } from './render/list.js';
 import { renderTree, renderGraph } from './render/treegraph.js';
@@ -39,7 +39,7 @@ export function renderExercise(ex, cb = {}) {
     h('div', {}, h('h2', {}, ex.title), h('div', { class: 'row small' }, ex.module ? pill(MODULE_BY_ID[ex.module].title) : null, pill(TYPE_LABELS[ex.type] || ex.type), concept ? h('span', { class: 'muted' }, concept.name) : null, ex.edge ? pill('edge case', 'edge') : null, ex.guidance === 'full' ? pill('guided') : ex.guidance === 'none' ? pill('independent') : null)),
   );
   const prompt = md(ex.prompt, 'task-prompt');
-  const visualHost = h('div', { style: { margin: '8px 0' } });
+  const visualHost = h('div', { class: 'mt-2 mb-2' });
   const input = h('div');
   const hintsBox = h('div', { 'aria-live': 'polite' });
   const feedback = h('div', { 'aria-live': 'polite' });
@@ -252,7 +252,7 @@ export function renderExercise(ex, cb = {}) {
       redrawVisual();
       let edges = [];
       let first = null;
-      const canvas = h('div', { class: 'diagram-box', style: { marginTop: '8px' } });
+      const canvas = h('div', { class: 'diagram-box mt-2' });
       const status = h('p', { class: 'small', 'aria-live': 'polite' });
       const draw = () => {
         const g = clone(ex.canvas);
@@ -278,12 +278,12 @@ export function renderExercise(ex, cb = {}) {
     case 'treebuild': {
       redrawVisual();
       let t = T.emptyTree();
-      const canvas = h('div', { class: 'diagram-box', style: { marginTop: '8px' } });
+      const canvas = h('div', { class: 'diagram-box mt-2' });
       const sel = h('select', { 'aria-label': 'label for the next node' });
       const draw = () => {
         const used = new Set(T.ids(t));
         clear(sel).append(ex.labels.filter((l) => !used.has(l)).map((l) => h('option', { value: l }, l)));
-        clear(canvas).append(renderTree(t, { addButtons: { onAdd: (p, side) => add(p, side) }, onNode: (id) => { if (window.confirm(`Remove ${id} and its subtree?`)) { T.removeSubtree(t, id); draw(); } } }));
+        clear(canvas).append(renderTree(t, { addButtons: { onAdd: (p, side) => add(p, side) }, onNode: async (id) => { if (await confirmDialog({ title: `Remove ${id}?`, message: `Node ${id} and its whole subtree are removed.`, confirm: 'Remove', danger: true })) { T.removeSubtree(t, id); draw(); } } }));
       };
       const add = (p, side) => {
         if (!sel.value) return;
@@ -302,7 +302,7 @@ export function renderExercise(ex, cb = {}) {
       const openLab = cb.onOpenLab ? h('button', { class: 'btn small', onclick: () => cb.onOpenLab(ex.labId, editor.getValue()) }, 'Step through it in Pseudocode Development') : null;
       input.append(
         editor.el,
-        h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { class: 'btn small ghost', onclick: () => editor.replaceAll(ex.starter) }, 'Reset to starter'), openLab, h('span', { class: 'small muted' }, 'Pseudocode Lab syntax: one statement per line; indent blocks by 4 spaces and close them with end if, end while, end for or end function. ', h('kbd', {}, 'Ctrl'), '+', h('kbd', {}, 'Enter'), ' checks.')),
+        h('div', { class: 'row mt-2' }, h('button', { class: 'btn small ghost', onclick: () => editor.replaceAll(ex.starter) }, 'Reset to starter'), openLab, h('span', { class: 'small muted' }, 'Pseudocode Lab syntax: one statement per line; indent blocks by 4 spaces and close them with end if, end while, end for or end function. ', h('kbd', {}, 'Ctrl'), '+', h('kbd', {}, 'Enter'), ' checks.')),
       );
       getResponse = () => editor.getValue();
       break;
@@ -314,7 +314,7 @@ export function renderExercise(ex, cb = {}) {
   // ------------------------------------------------------------------ reflection
   if (ex.reflection) {
     const ta = h('textarea', { 'aria-label': 'reflection (not graded)', placeholder: 'Write a sentence or two…' });
-    root.insertBefore(h('div', { class: 'reflection' }, h('label', {}, 'Explain your choice — ungraded reflection'), h('p', { class: 'small muted', style: { margin: '0 0 4px' } }, `${ex.reflection.prompt} This box is NOT checked by the app; compare it with the explanation after you answer.`), ta), hintsBox);
+    root.insertBefore(h('div', { class: 'reflection' }, h('label', {}, 'Explain your choice — ungraded reflection'), h('p', { class: 'small muted mt-0 mb-1' }, `${ex.reflection.prompt} This box is NOT checked by the app; compare it with the explanation after you answer.`), ta), hintsBox);
   }
 
   // ------------------------------------------------------------------ actions
@@ -376,7 +376,7 @@ export function renderExercise(ex, cb = {}) {
     bReveal.disabled = true;
     bCheck.disabled = true;
     solved = true;
-    clear(solutionBox).append(h('h3', { style: { marginTop: '14px' } }, 'Solution'));
+    clear(solutionBox).append(h('h3', { class: 'mt-3' }, 'Solution'));
     if (ex.kind === 'rewire') {
       const sol = solveRewire(ex);
       solutionBox.append(h('p', { class: 'small' }, 'Replay the reasoning one action at a time:'));

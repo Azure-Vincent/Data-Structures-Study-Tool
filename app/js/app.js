@@ -1,5 +1,5 @@
 // Application shell: navigation, routing, theme/motion settings.
-import { h, clear, stickyWhenFits } from './ui/dom.js';
+import { h, clear, stickyWhenFits, pageHead, emptyState } from './ui/dom.js';
 import { ProgressStore } from './progress/store.js';
 import { MODULES } from './content/concepts.js';
 import { LESSON_BY_ID } from './content/lessons.js';
@@ -200,15 +200,15 @@ function route() {
         // Open one generated exercise directly: #/try/<templateId>/<seed>
         const ex = generateExercise(parts[1], Number(parts[2] || 1), { guidance: parts[3] || 'less' });
         window.__dslabExercise = ex;
-        view = h('div', {}, h('div', { class: 'page-head' }, h('h1', {}, 'Exercise')), renderExercise(ex, { onResult: (r) => store.recordAttempt({ templateId: ex.templateId, seed: ex.seed, concept: ex.concept, type: ex.type, module: ex.module, correct: r.correct, hints: r.hints, revealed: r.revealed, guidance: ex.guidance, tag: r.tag, message: r.message }) }));
+        view = h('div', {}, pageHead({ eyebrow: 'Practice and Application', title: 'Exercise' }), renderExercise(ex, { onResult: (r) => store.recordAttempt({ templateId: ex.templateId, seed: ex.seed, concept: ex.concept, type: ex.type, module: ex.module, correct: r.correct, hints: r.hints, revealed: r.revealed, guidance: ex.guidance, tag: r.tag, message: r.message }) }));
         break;
       }
       default:
-        view = h('p', {}, 'This page does not exist. ', h('a', { href: '#/' }, 'Return to the Learning Dashboard'));
+        view = h('div', {}, pageHead({ title: 'Page not found' }), h('section', { class: 'panel' }, emptyState('This address does not match any page. It may come from an old bookmark or a mistyped link.', { icon: icon('home'), action: h('a', { href: '#/', class: 'btn primary' }, 'Go to the Learning Dashboard') })));
     }
   } catch (e) {
     console.error(e);
-    view = h('div', { class: 'feedback bad' }, h('b', {}, 'This page could not be opened. '), String(e.message || e));
+    view = h('div', {}, pageHead({ title: 'This page could not be opened' }), h('div', { class: 'feedback bad', role: 'alert' }, h('b', {}, 'Error: '), String(e.message || e)), h('p', { class: 'row mt-4' }, h('button', { class: 'btn primary', onclick: () => route() }, 'Try again'), h('a', { href: '#/', class: 'btn' }, 'Go to the Learning Dashboard')));
   }
   page.append(view);
   drawNav();

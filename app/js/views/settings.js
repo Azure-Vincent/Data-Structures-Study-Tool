@@ -1,4 +1,4 @@
-import { h, toast, download } from '../ui/dom.js';
+import { h, toast, download, confirmDialog, pageHead } from '../ui/dom.js';
 import { updatesPanel } from '../ui/updates.js';
 import { CODE_LANGS, codeLang, setCodeLang } from '../ui/langs.js';
 
@@ -20,9 +20,10 @@ export function settingsView(ctx) {
       const f = e.target.files[0];
       if (!f) return;
       const text = await f.text();
-      if (!window.confirm('Importing replaces your current progress on this computer. Continue?')) return;
+      e.target.value = '';
+      if (!(await confirmDialog({ title: 'Import progress?', message: 'Importing replaces the progress stored on this computer with the contents of the file.', confirm: 'Import and replace', danger: true }))) return;
       const r = store.importJSON(text);
-      toast(r.ok ? 'Progress imported.' : r.error, 4000);
+      toast(r.ok ? 'Progress imported.' : r.error, 4000, r.ok ? 'ok' : 'bad');
       if (r.ok) ctx.go('#/');
     },
   });
@@ -31,7 +32,7 @@ export function settingsView(ctx) {
   return h(
     'div',
     {},
-    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Settings and Data'), h('div', { class: 'subtitle' }, 'Display preferences and your locally stored progress.'))),
+    pageHead({ eyebrow: 'Records', title: 'Settings and Data', subtitle: 'Display preferences, and the progress stored on this device.' }),
     h(
       'section',
       { class: 'panel' },
@@ -52,7 +53,7 @@ export function settingsView(ctx) {
       h('hr'),
       h('h3', {}, 'Reset all progress'),
       h('p', { class: 'small' }, 'Deletes every attempt, mistake, lesson checkmark and the current practice session. Display settings are kept. This cannot be undone — export first if unsure.'),
-      h('button', { class: 'btn danger', onclick: () => { if (window.confirm('Delete ALL progress on this computer? This cannot be undone.')) { store.reset(); toast('All progress was reset.'); ctx.go('#/'); } } }, 'Reset all progress'),
+      h('button', { class: 'btn danger', onclick: async () => { if (await confirmDialog({ title: 'Reset all progress?', message: 'Every attempt, error record, completed step and the current practice session will be deleted. This cannot be undone.', confirm: 'Reset all progress', danger: true })) { store.reset(); toast('All progress was reset.', 2600, 'ok'); ctx.go('#/'); } } }, 'Reset all progress'),
     ),
     upd,
     h(

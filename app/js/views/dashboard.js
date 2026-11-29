@@ -1,4 +1,4 @@
-import { h } from '../ui/dom.js';
+import { h, pageHead, emptyState } from '../ui/dom.js';
 import { MODULES, CONCEPTS, CONCEPT_BY_ID, MISTAKE_LABELS } from '../content/concepts.js';
 import { LESSON_BY_ID } from '../content/lessons.js';
 import { nextActivity } from '../progress/scheduler.js';
@@ -59,17 +59,18 @@ export function dashboardView(ctx) {
   return h(
     'div',
     {},
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Data Structures and Algorithms'), h('h1', {}, 'Learning Dashboard'), h('div', { class: 'subtitle' }, 'Memory management, linked lists, stacks, queues, trees and graphs: concepts, visualizations, pseudocode and C++ implementation.')), h('span', { class: 'muted small' }, `${mastered} of ${CONCEPTS.length} concepts mastered · progress is stored on this device`)),
+    pageHead({ eyebrow: 'Overview', title: 'Learning Dashboard', subtitle: 'Memory management, linked lists, stacks, queues, trees and graphs: concepts, visualizations, pseudocode and C++ implementation.', meta: `${mastered} of ${CONCEPTS.length} concepts mastered · progress is stored on this device` }),
     h('section', { class: 'next-card', 'aria-label': 'Suggested next activity' }, h('div', { class: 'next-text' }, h('div', { class: 'eyebrow' }, EYEBROW[next.kind] || 'Up next'), h('p', {}, next.label)), h('button', { class: 'btn primary', onclick: go }, next.kind === 'resume' ? 'Resume' : next.kind === 'lesson' ? 'Open module' : 'Start', ' →')),
+    h('h2', { class: 'section-heading' }, 'Study activities'),
     h(
       'div',
       { class: 'quick' },
-      quick('shuffle', 'Practice Exercises', 'Eight exercises, concepts that need review first', () => ctx.go('#/practice/new/mixed')),
+      quick('shuffle', 'Practice Exercises', 'Eight exercises; concepts that need review come first', () => ctx.go('#/practice/new/mixed')),
       quick('target', 'Targeted Review', due.length ? `${due.length} concept${due.length > 1 ? 's' : ''} due for review` : 'Concepts answered incorrectly recently', () => ctx.go('#/practice/new/review')),
       quick('cards', 'Cumulative Review', drillsDue ? `${drillsDue} pseudocode exercise${drillsDue > 1 ? 's' : ''} due for review` : 'Spaced review of pseudocode from every module', () => ctx.go('#/review')),
       quick('code', 'Pseudocode Development', 'Write pseudocode and execute it step by step', () => ctx.go('#/lab')),
       quick('explore', 'Interactive Visualizations', 'Build structures and run operations', () => ctx.go('#/explore')),
-      quick('assess', 'Knowledge Assessment', 'Assess each module without hints', () => ctx.go('#/assessment')),
+      quick('assess', 'Knowledge Assessment', 'Test each module without worked steps', () => ctx.go('#/assessment')),
     ),
     h('div', { class: 'stats' }, stat('Concepts mastered', mastered, CONCEPTS.length, (mastered / CONCEPTS.length) * 100), stat('Module steps completed', stepsDone, stepsTotal, stepsTotal ? (stepsDone / stepsTotal) * 100 : 0), stat('Modules completed', lessonsDone, MODULES.length), stat('Answers submitted', attempts)),
     h(
@@ -107,7 +108,7 @@ export function dashboardView(ctx) {
           'section',
           { class: 'panel' },
           h('div', { class: 'panel-title' }, h('h3', {}, 'Due for review'), due.length ? h('button', { class: 'btn small', onclick: () => ctx.go('#/practice/new/review') }, 'Review now') : null),
-          due.length ? h('ul', { class: 'list-plain' }, due.slice(0, 8).map((id) => h('li', {}, h('a', { href: `#/practice/new/concept/${id}` }, CONCEPT_BY_ID[id].name), levelBadge(store, id)))) : h('div', { class: 'empty' }, h('span', { class: 'big', 'aria-hidden': 'true' }, '✓'), 'No concepts are due. A concept is scheduled for review after an incorrect answer and at increasing intervals after correct answers.'),
+          due.length ? h('ul', { class: 'list-plain' }, due.slice(0, 8).map((id) => h('li', {}, h('a', { href: `#/practice/new/concept/${id}` }, CONCEPT_BY_ID[id].name), levelBadge(store, id)))) : emptyState('No concepts are due. A concept is scheduled for review after an incorrect answer and at increasing intervals after correct answers.', { icon: icon('check') }),
         ),
         h(
           'section',
@@ -115,8 +116,8 @@ export function dashboardView(ctx) {
           h('div', { class: 'panel-title' }, h('h3', {}, 'Recent errors')),
           mistakes.length
             ? mistakes.map((m) => h('div', { class: 'mistake' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', {}, CONCEPT_BY_ID[m.concept]?.name || m.concept), h('span', { class: 'when' }, ago(m.t))), h('div', {}, m.message), h('a', { href: `#/practice/new/concept/${m.concept}`, class: 'small' }, 'Practice this concept →')))
-            : h('div', { class: 'empty' }, 'No errors recorded.'),
-          recurring.length ? h('div', { class: 'row', style: { marginTop: '10px' } }, h('b', { class: 'small' }, 'Recurring errors:'), recurring.map((r) => h('span', { class: 'pill edge' }, `${MISTAKE_LABELS[r.tag] || r.tag} (${r.count})`))) : null,
+            : emptyState('No errors recorded yet. Errors from exercises appear here with an explanation.'),
+          recurring.length ? h('div', { class: 'row mt-3' }, h('b', { class: 'small' }, 'Recurring errors:'), recurring.map((r) => h('span', { class: 'pill edge' }, `${MISTAKE_LABELS[r.tag] || r.tag} (${r.count})`))) : null,
         ),
       ),
     ),

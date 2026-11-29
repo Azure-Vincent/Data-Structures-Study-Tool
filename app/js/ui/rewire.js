@@ -1,6 +1,6 @@
 // Interactive pointer editor: click a pointer field then a node (or drag),
 // or use the keyboard panel. Every change is an action that can be undone.
-import { h, clear } from './dom.js';
+import { h, clear, confirmDialog } from './dom.js';
 import { renderList } from './render/list.js';
 import { clone, fieldsOf, liveNodes, fmtPtr } from '../core/pointerWorld.js';
 import { applyAction, describeAction } from '../core/invariants.js';
@@ -13,10 +13,10 @@ export function createRewireEditor({ world, newValue = null, initialActions = []
   let badIndex = null;
   let highlight = hlNodes;
   const el = h('div', { class: 'rewire' });
-  const diagram = h('div', { class: 'diagram-box', style: { marginTop: '8px' } });
-  const tools = h('div', { class: 'row', style: { marginTop: '8px' } });
-  const panel = h('div', { class: 'edit-panel', style: { marginTop: '8px' } });
-  const hist = h('div', { style: { marginTop: '8px' } });
+  const diagram = h('div', { class: 'diagram-box mt-2' });
+  const tools = h('div', { class: 'row mt-2' });
+  const panel = h('div', { class: 'edit-panel mt-2' });
+  const hist = h('div', { class: 'mt-2' });
   const status = h('div', { class: 'sr-only', 'aria-live': 'polite' });
   el.append(tools, diagram, panel, hist, status);
 
@@ -111,7 +111,7 @@ export function createRewireEditor({ world, newValue = null, initialActions = []
     const tgtSel = h('select', { 'aria-label': 'new target', 'data-role': 'target' }, h('option', { value: 'null' }, 'NULL'), Object.values(w.nodes).map((n) => h('option', { value: n.addr }, `${n.addr}  (node ${n.data}${n.freed ? ', FREED' : ''})`)));
     panel.append(
       h('div', { class: 'row' }, h('b', { class: 'small' }, armed ? `Changing ${armed.type === 'var' ? armed.name : `${armed.addr}->${armed.field}`}:` : 'Set a pointer:'), srcSel, h('span', {}, '='), tgtSel, h('button', { class: 'btn primary small', disabled: !armed, onclick: () => armed && connect(armed, tgtSel.value === 'null' ? null : Number(tgtSel.value)) }, 'Apply'), armed ? h('button', { class: 'btn small', 'data-null-drop': '1', onclick: () => connect(armed, null) }, 'Set to NULL') : null, armed ? h('button', { class: 'btn ghost small', onclick: () => { armed = null; draw(); } }, 'Cancel') : null),
-      h('p', { class: 'kbd-help', style: { margin: '6px 0 0' } }, 'Mouse: click a pointer field (next or prev) or a variable box, then click the node it should point to — or drag from the field onto the node. Keyboard: Tab to a field and press Enter, then pick the target here and press Apply.'),
+      h('p', { class: 'kbd-help mt-2 mb-0' }, 'Mouse: click a pointer field (next or prev) or a variable box, then click the node it should point to — or drag from the field onto the node. Keyboard: Tab to a field and press Enter, then pick the target here and press Apply.'),
       msg ? h('div', { class: 'feedback info small' }, msg) : null,
     );
     // history
@@ -131,8 +131,8 @@ export function createRewireEditor({ world, newValue = null, initialActions = []
     draw();
     onChange(actions);
   }
-  function undoTo(i) {
-    if (!confirmUndo(i)) return;
+  async function undoTo(i) {
+    if (!(await confirmUndo(i))) return;
     actions = actions.slice(0, i);
     w = replay();
     badIndex = null;
@@ -140,7 +140,8 @@ export function createRewireEditor({ world, newValue = null, initialActions = []
     onChange(actions);
   }
   function confirmUndo(i) {
-    return typeof window === 'undefined' || window.confirm(`Undo action #${i + 1} and everything after it?`);
+    if (typeof window === 'undefined') return true;
+    return confirmDialog({ title: `Undo from action ${i + 1}?`, message: `Action ${i + 1} and every action after it are undone.`, confirm: 'Undo' });
   }
   function resetAll() {
     actions = [...initialActions];

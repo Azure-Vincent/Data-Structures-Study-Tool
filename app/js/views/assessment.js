@@ -2,7 +2,7 @@
 // no guidance and no follow-up exercises, so the score reflects what the
 // learner can do unassisted. The session runner is shared with Practice
 // Exercises; the latest and best result per assessment are kept in the store.
-import { h } from '../ui/dom.js';
+import { h, pageHead, stackTable } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { MODULES, MODULE_BY_ID, CONCEPTS } from '../content/concepts.js';
 import { buildSession } from '../progress/scheduler.js';
@@ -43,9 +43,9 @@ function overview(ctx) {
   return h(
     'div',
     { class: 'assessment' },
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Assessment'), h('h1', {}, 'Knowledge Assessment'), h('div', { class: 'subtitle' }, 'Measure what you can do without support. An assessment draws exercises from every concept of a module, provides no worked steps, and does not insert follow-up exercises after an incorrect answer. Each answer also counts toward concept mastery.'))),
+    pageHead({ eyebrow: 'Practice and Application', title: 'Knowledge Assessment', subtitle: 'Measure what you can do without support. An assessment draws exercises from every concept of a module, gives no worked steps and does not insert follow-up exercises after an incorrect answer. Each answer also counts toward concept mastery.' }),
     unfinished
-      ? h('div', { class: 'next-card', style: { marginBottom: '18px' } }, h('div', { class: 'next-text' }, h('div', { class: 'eyebrow' }, 'Assessment in progress'), h('p', {}, `${s.items.filter((x) => x.status !== 'pending').length} of ${s.items.length} exercises completed.`)), h('button', { class: 'btn primary', onclick: () => ctx.go('#/assessment/resume') }, 'Resume assessment'))
+      ? h('div', { class: 'next-card mb-4' }, h('div', { class: 'next-text' }, h('div', { class: 'eyebrow' }, 'Assessment in progress'), h('p', {}, `${s.items.filter((x) => x.status !== 'pending').length} of ${s.items.length} exercises completed.`)), h('button', { class: 'btn primary', onclick: () => ctx.go('#/assessment/resume') }, 'Resume assessment'))
       : null,
     h(
       'section',
@@ -56,11 +56,11 @@ function overview(ctx) {
       h('p', { class: 'small' }, 'Latest result: ', resultText(results.all)),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => start('all') }, 'Start the comprehensive assessment')),
     ),
-    h('h2', { class: 'section-title', style: { marginTop: '22px' } }, 'Module Assessments'),
+    h('h2', { class: 'section-heading' }, 'Module assessments'),
     h(
       'div',
       { class: 'panel table-wrap assessment-wrap' },
-      h(
+      stackTable(h(
         'table',
         { class: 'lec-table assessment-table' },
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Module'), h('th', { scope: 'col' }, 'Concepts'), h('th', { scope: 'col' }, 'Latest result'), h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Action')))),
@@ -78,7 +78,7 @@ function overview(ctx) {
             ),
           ),
         ),
-      ),
+      )),
     ),
   );
 }

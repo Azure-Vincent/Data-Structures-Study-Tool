@@ -1,6 +1,6 @@
 // Free exploration: build structures, run operations, inspect nodes,
 // edit pointers by hand, build trees and graphs.
-import { h, clear, toast } from '../ui/dom.js';
+import { h, clear, toast, pageHead } from '../ui/dom.js';
 import { createWorkspace } from '../ui/workspace.js';
 import { createRewireEditor } from '../ui/rewire.js';
 import { renderList } from '../ui/render/list.js';
@@ -15,17 +15,18 @@ import * as G from '../core/graph.js';
 import { problems } from '../core/invariants.js';
 
 const STRUCTS = [
-  { id: 'sll', label: 'Singly linked list' },
-  { id: 'dll', label: 'Doubly linked list' },
-  { id: 'csll', label: 'Circular linked list' },
-  { id: 'astack', label: 'Array stack' },
-  { id: 'lstack-head', label: 'Linked stack (top at head)' },
-  { id: 'lstack-tail', label: 'Linked stack (top at tail)' },
-  { id: 'aqueue', label: 'Array queue' },
-  { id: 'lqueue', label: 'Linked queue' },
-  { id: 'tree', label: 'Binary tree' },
-  { id: 'graph', label: 'Graph' },
+  { id: 'sll', group: 'Linked lists', label: 'Singly linked list', hint: 'Create a list, run an operation step by step, or select a node to inspect it. Edit pointers by hand to see the effect of each pointer assignment.' },
+  { id: 'dll', group: 'Linked lists', label: 'Doubly linked list', hint: 'Every node has a prev and a next pointer; each operation updates both directions.' },
+  { id: 'csll', group: 'Linked lists', label: 'Circular linked list', hint: 'The last node links back to the first, so traversals stop when they return to head.' },
+  { id: 'astack', group: 'Stacks', label: 'Array stack', hint: 'Push and pop on an array, with top counted by the count convention or the index convention.' },
+  { id: 'lstack-head', group: 'Stacks', label: 'Linked stack (top at head)', hint: 'Push and pop change only the first node.' },
+  { id: 'lstack-tail', group: 'Stacks', label: 'Linked stack (top at tail)', hint: 'Push and pop at the last node; each pop traverses the list to the node below the top.' },
+  { id: 'aqueue', group: 'Queues', label: 'Array queue', hint: 'Enqueue at the rear and dequeue at the front of an array, as a linear or a circular queue.' },
+  { id: 'lqueue', group: 'Queues', label: 'Linked queue', hint: 'Enqueue at the rear and dequeue at the front of a linked list; rear becomes NULL with the final dequeue.' },
+  { id: 'tree', group: 'Trees and graphs', label: 'Binary tree', hint: 'Add and remove nodes, compare the array and linked representations, then traverse the tree step by step.' },
+  { id: 'graph', group: 'Trees and graphs', label: 'Graph', hint: 'Add vertices and edges; the adjacency matrix and adjacency lists update immediately. Run breadth-first or depth-first search from any vertex.' },
 ];
+const GROUPS = [...new Set(STRUCTS.map((x) => x.group))];
 
 // [operation id, label, inputs: v = value, p = position]
 const LIST_OPS = {
@@ -73,14 +74,27 @@ export function exploreView(ctx, which) {
   const { store } = ctx;
   let struct = STRUCTS.find((x) => x.id === which) ? which : 'sll';
   const root = h('div');
-  const tabs = h('div', { class: 'seg', role: 'toolbar', 'aria-label': 'Choose a structure' });
-  const area = h('div', { style: { marginTop: '12px' } });
+  const tabs = h('div', { class: 'struct-picker', role: 'toolbar', 'aria-label': 'Choose a data structure' });
+  const area = h('div', { class: 'explore-area' });
   let destroy = [];
   ctx.setCleanup(() => destroy.forEach((f) => f()));
-  root.append(h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Interactive Visualizations'), h('div', { class: 'subtitle' }, 'Build a data structure, execute operations step by step and edit pointers directly.')), h('span', { class: 'muted small' }, 'Exploration only: results are not graded.')), tabs, area);
+  root.append(pageHead({ eyebrow: 'Practice and Application', title: 'Interactive Visualizations', subtitle: 'Build a data structure, execute its operations step by step and edit pointers directly. Results here are not graded.' }), tabs, area);
 
   const drawTabs = () => {
-    clear(tabs).append(STRUCTS.map((s) => h('button', { class: 'btn small', 'aria-pressed': String(s.id === struct), onclick: () => { struct = s.id; history.replaceState(null, '', `#/explore/${s.id}`); drawTabs(); drawArea(); } }, s.label)));
+    clear(tabs).append(
+      GROUPS.map((g) =>
+        h(
+          'div',
+          { class: 'struct-group', role: 'group', 'aria-label': g },
+          h('span', { class: 'struct-group-label', 'aria-hidden': 'true' }, g),
+          h(
+            'div',
+            { class: 'seg' },
+            STRUCTS.filter((s) => s.group === g).map((s) => h('button', { class: 'btn small', 'aria-pressed': String(s.id === struct), onclick: () => { struct = s.id; history.replaceState(null, '', `#/explore/${s.id}`); drawTabs(); drawArea(); } }, s.label)),
+          ),
+        ),
+      ),
+    );
   };
   const drawArea = () => {
     destroy.forEach((f) => f());
@@ -92,7 +106,8 @@ export function exploreView(ctx, which) {
     else if (struct === 'graph') c = graphEditor(store);
     else c = seqExplorer(store, struct);
     destroy.push(c.destroy);
-    area.append(c.el);
+    const info = STRUCTS.find((x) => x.id === struct);
+    area.append(h('div', { class: 'section-intro' }, h('h2', {}, info.label), h('p', {}, info.hint)), c.el);
   };
   drawTabs();
   drawArea();
@@ -127,7 +142,7 @@ function listExplorer(store, kind) {
 
   controls.append(
     h('div', { class: 'row' }, h('label', { class: 'inline' }, 'Values', valsIn), h('button', { class: 'btn', onclick: () => { const v = parseVals(valsIn.value); world = kind === 'csll' ? CSLL.build(v) : PW.buildList(kind, v); ws = null; inspected = null; draw(); } }, 'Create list'), h('button', { class: 'btn ghost', onclick: () => { world = kind === 'csll' ? CSLL.build([]) : PW.buildList(kind, []); ws = null; draw(); } }, 'Empty list')),
-    h('div', { class: 'row', style: { marginTop: '8px' } }, h('label', { class: 'inline' }, 'Operation', opSel), vLab, pLab, h('button', { class: 'btn primary', onclick: run }, 'Run step by step'), h('label', { class: 'inline small' }, predict, 'Ask me to predict'), h('span', { class: 'spacer' }), h('button', { class: 'btn', 'aria-pressed': 'false', onclick: (e) => { mode = mode === 'edit' ? 'run' : 'edit'; e.target.setAttribute('aria-pressed', String(mode === 'edit')); draw(); } }, 'Edit pointers by hand')),
+    h('div', { class: 'row mt-2' }, h('label', { class: 'inline' }, 'Operation', opSel), vLab, pLab, h('button', { class: 'btn primary', onclick: run }, 'Run step by step'), h('label', { class: 'inline small' }, predict, 'Ask me to predict'), h('span', { class: 'spacer' }), h('button', { class: 'btn', 'aria-pressed': 'false', onclick: (e) => { mode = mode === 'edit' ? 'run' : 'edit'; e.target.setAttribute('aria-pressed', String(mode === 'edit')); draw(); } }, 'Edit pointers by hand')),
   );
 
   function run() {
@@ -169,13 +184,13 @@ function listExplorer(store, kind) {
           h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { world = PW.clone(ed.world()); PW.sweepFreed(world); for (const v of ['temp', 'prev', 'new_node']) PW.dropVar(world, v); mode = 'run'; draw(); toast('Saved as the current list'); } }, 'Use this as the current list'), h('button', { class: 'btn ghost', onclick: () => { mode = 'run'; draw(); } }, 'Cancel')),
         );
       };
-      stage.append(h('div', { class: 'panel', style: { marginTop: '12px' } }, h('h2', {}, 'Manual pointer editing'), h('p', { class: 'small muted' }, 'Every change is an action you can undo. Unreachable nodes are flagged orange, freed nodes red.'), ed.el, diag));
+      stage.append(h('div', { class: 'panel mt-3' }, h('h2', {}, 'Manual pointer editing'), h('p', { class: 'small muted' }, 'Every change is an action you can undo. Unreachable nodes are flagged orange, freed nodes red.'), ed.el, diag));
       showProblems();
       return;
     }
     if (ws) stage.append(ws.el);
     // inspector on the current list
-    const ins = h('div', { class: 'panel', style: { marginTop: '12px' } });
+    const ins = h('div', { class: 'panel mt-3' });
     const node = inspected != null ? world.nodes[inspected] : null;
     ins.append(
       h('div', { class: 'panel-title' }, h('h3', {}, ws ? 'Current list after the operation — click a node to inspect it' : 'Current list — click a node to inspect it')),
@@ -228,7 +243,7 @@ function seqExplorer(store, kind) {
       'div',
       { class: 'panel' },
       isArr ? h('div', { class: 'row' }, h('label', { class: 'inline' }, 'MAX', MAXin), convSel, h('button', { class: 'btn', onclick: () => { state = fresh(); ws = null; clear(stage).append(h('div', { class: 'diagram-box' }, isQ ? renderArrayQueue(state) : renderArrayStack(state))); } }, 'New empty structure')) : h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { state = fresh(); clear(stage); } }, 'New empty structure')),
-      h('div', { class: 'row', style: { marginTop: '8px' } }, h('label', { class: 'inline' }, 'Value', vIn), isQ ? [h('button', { class: 'btn primary', onclick: () => run('enqueue') }, 'Enqueue'), h('button', { class: 'btn', onclick: () => run('dequeue') }, 'Dequeue')] : [h('button', { class: 'btn primary', onclick: () => run('push') }, 'Push'), h('button', { class: 'btn', onclick: () => run('pop') }, 'Pop'), kind === 'astack' ? h('button', { class: 'btn', onclick: () => run('peek') }, 'Peek') : null]),
+      h('div', { class: 'row mt-2' }, h('label', { class: 'inline' }, 'Value', vIn), isQ ? [h('button', { class: 'btn primary', onclick: () => run('enqueue') }, 'Enqueue'), h('button', { class: 'btn', onclick: () => run('dequeue') }, 'Dequeue')] : [h('button', { class: 'btn primary', onclick: () => run('push') }, 'Push'), h('button', { class: 'btn', onclick: () => run('pop') }, 'Pop'), kind === 'astack' ? h('button', { class: 'btn', onclick: () => run('peek') }, 'Peek') : null]),
       h('p', { class: 'small muted' }, isQ ? 'Items leave at the front and enter at the rear.' : 'Push past MAX to see an overflow, and pop an empty stack to see an underflow.'),
     ),
     stage,
@@ -251,8 +266,8 @@ export function treeBuilder(store, { traverse = true } = {}) {
   };
   const labIn = h('input', { type: 'text', value: nextLabel(), 'aria-label': 'label for a new node', style: { width: '70px' } });
   const top = h('div', { class: 'panel' });
-  const canvas = h('div', { class: 'diagram-box', style: { marginTop: '8px' } });
-  const info = h('div', { class: 'grid-2', style: { marginTop: '8px' } });
+  const canvas = h('div', { class: 'diagram-box mt-2' });
+  const info = h('div', { class: 'grid-2 mt-2' });
   const stage = h('div');
   el.append(top, canvas, info, stage);
 
@@ -304,7 +319,7 @@ export function treeBuilder(store, { traverse = true } = {}) {
         h('span', { class: 'spacer' }),
         h('label', { class: 'inline small' }, h('input', { type: 'checkbox', checked: bst, onchange: (e) => { bst = e.target.checked; t = T.emptyTree(); sel = null; labIn.value = bst ? '50' : 'A'; draw(); } }), 'BST mode (extension)'),
       ),
-      h('p', { class: 'kbd-help', style: { margin: '6px 0 0' } }, bst ? 'Extension: in a binary SEARCH tree, smaller values go left and larger values go right, so an inorder traversal lists them in sorted order.' : 'Click a dashed + to add the labeled node there (Tab + Enter also works). Click a node to select it.'),
+      h('p', { class: 'kbd-help mt-2 mb-0' }, bst ? 'Extension: in a binary SEARCH tree, smaller values go left and larger values go right, so an inorder traversal lists them in sorted order.' : 'Click a dashed + to add the labeled node there (Tab + Enter also works). Click a node to select it.'),
     );
     clear(canvas).append(renderTree(t, { addButtons: bst ? null : { onAdd: add }, onNode: (id) => { sel = id; draw(); }, mark: sel ? [sel] : [], levels: true, showArray: 0 }));
     const c = T.classify(t);
@@ -348,14 +363,14 @@ export function treeBuilder(store, { traverse = true } = {}) {
                 h('tr', {}, h('td', {}, 'depth'), h('td', {}, `${T.level(t, sel)} (edges from the root, = level)`)),
                 h('tr', {}, h('td', {}, 'array index'), h('td', {}, `${T.arrayIndexOf(t, sel, 0)} (0-based) · ${T.arrayIndexOf(t, sel, 1)} (1-based)`)),
               ),
-              h('button', { class: 'btn small danger', style: { marginTop: '6px' }, onclick: () => { T.removeSubtree(t, sel); sel = null; draw(); } }, `Remove ${sel} and its subtree`),
+              h('button', { class: 'btn small danger mt-2', onclick: () => { T.removeSubtree(t, sel); sel = null; draw(); } }, `Remove ${sel} and its subtree`),
             ]
           : h('p', { class: 'small muted' }, 'Parents, siblings, ancestors, subtrees and levels appear here.'),
       ),
     );
     if (traverse) {
       clear(stage).append(
-        h('div', { class: 'row', style: { marginTop: '12px' } }, h('b', {}, 'Traverse this tree:'), [['preorder', 'Preorder'], ['inorder', 'Inorder'], ['postorder', 'Postorder']].map(([o, label]) => h('button', { class: 'btn', disabled: !t.root, onclick: () => runTrav(o) }, label)), h('button', { class: 'btn', disabled: !t.root, onclick: () => runTrav('inorderStack') }, 'Inorder with an explicit stack')),
+        h('div', { class: 'row mt-3' }, h('b', {}, 'Traverse this tree:'), [['preorder', 'Preorder'], ['inorder', 'Inorder'], ['postorder', 'Postorder']].map(([o, label]) => h('button', { class: 'btn', disabled: !t.root, onclick: () => runTrav(o) }, label)), h('button', { class: 'btn', disabled: !t.root, onclick: () => runTrav('inorderStack') }, 'Inorder with an explicit stack')),
       );
       if (ws) stage.append(ws.el);
     }
@@ -379,9 +394,9 @@ export function graphEditor(store) {
   const top = h('div', { class: 'panel' });
   const canvas = h('div', { class: 'diagram-box' });
   const reps = h('div', { class: 'panel' });
-  const runP = h('div', { class: 'panel', style: { marginTop: '12px' } });
+  const runP = h('div', { class: 'panel mt-3' });
   const stage = h('div');
-  el.append(top, h('div', { class: 'grid-2', style: { marginTop: '12px' } }, h('div', {}, canvas, h('p', { class: 'kbd-help' }, 'Click two vertices to add/remove the edge between them (same vertex twice = self-loop). Vertices are focusable: Tab + Enter.')), reps), runP, stage);
+  el.append(top, h('div', { class: 'grid-2 mt-3' }, h('div', {}, canvas, h('p', { class: 'kbd-help' }, 'Click two vertices to add/remove the edge between them (same vertex twice = self-loop). Vertices are focusable: Tab + Enter.')), reps), runP, stage);
 
   const vIn = h('input', { type: 'text', 'aria-label': 'new vertex label', style: { width: '70px' } });
   const wIn = h('input', { type: 'number', value: 1, 'aria-label': 'weight for new edges', style: { width: '70px' } });
@@ -406,7 +421,7 @@ export function graphEditor(store) {
       ),
       h(
         'div',
-        { class: 'row', style: { marginTop: '8px' } },
+        { class: 'row mt-2' },
         h('label', { class: 'inline' }, 'Vertex', vIn),
         h('button', { class: 'btn', onclick: () => { const v = vIn.value.trim(); if (!v) return; try { G.addVertex(g, v); G.ensureLayout(g); vIn.value = ''; draw(); } catch (e) { toast(e.message); } } }, 'Add vertex'),
         h('select', { 'aria-label': 'vertex to remove', id: 'rmv' }, g.vertices.map((v) => h('option', { value: v }, v))),
@@ -416,7 +431,7 @@ export function graphEditor(store) {
     );
     clear(canvas).append(renderGraph(g, { onNode: (v) => { if (!first) first = v; else { toggleEdge(first, v); first = null; } draw(); }, picked: first ? [first] : [] }));
     const m = G.matrix(g);
-    clear(reps).append(h('h3', {}, 'Adjacency matrix (rows = from)'), m.labels.length ? renderMatrixRO(m) : h('p', { class: 'muted small' }, 'No vertices.'), h('h3', { style: { marginTop: '10px' } }, 'Adjacency list (ascending order)'), renderAdjList({ list: G.adjList(g) }), h('p', { class: 'small muted' }, `V = ${g.vertices.length} vertices, E = ${g.edges.length} edges. The matrix has a cell for every pair of vertices; the list stores only the edges that exist.`));
+    clear(reps).append(h('h3', {}, 'Adjacency matrix (rows = from)'), m.labels.length ? renderMatrixRO(m) : h('p', { class: 'muted small' }, 'No vertices.'), h('h3', { class: 'mt-3' }, 'Adjacency list (ascending order)'), renderAdjList({ list: G.adjList(g) }), h('p', { class: 'small muted' }, `V = ${g.vertices.length} vertices, E = ${g.edges.length} edges. The matrix has a cell for every pair of vertices; the list stores only the edges that exist.`));
     const startSel = h('select', { 'aria-label': 'start vertex' }, G.sortedVertices(g).map((v) => h('option', { value: v }, v)));
     const orderSel = h('select', { 'aria-label': 'neighbor order' }, h('option', { value: 'alpha' }, 'ascending'), h('option', { value: 'insertion' }, 'edge insertion order'));
     const all = h('input', { type: 'checkbox' });

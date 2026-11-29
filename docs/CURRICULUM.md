@@ -38,7 +38,7 @@ Every step of a module is labeled with the kind of work it asks for:
 | Technical Note, Terminology, Prerequisite, Extension, Common Errors and Edge Cases | callouts |
 
 Two further sections work across all modules: **Knowledge Assessment**
-(exercises from one module or from all modules, without hints or worked steps)
+(exercises from one module or from all modules, without worked steps; an answer that uses a hint does not count as independent)
 and **Cumulative Review** (spaced review of every pseudocode operation).
 
 ## Content of each module

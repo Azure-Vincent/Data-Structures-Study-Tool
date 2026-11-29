@@ -1,4 +1,4 @@
-import { h, clear } from '../ui/dom.js';
+import { h, clear, pageHead } from '../ui/dom.js';
 import { generateExercise, TYPE_LABELS } from '../exercises/registry.js';
 import { buildSession, followUpItem } from '../progress/scheduler.js';
 import { renderExercise } from '../ui/exercise.js';
@@ -50,9 +50,9 @@ function chooser(ctx) {
   return h(
     'div',
     {},
-    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Practice Exercises'), h('div', { class: 'subtitle' }, 'Short sessions of exercises, one at a time, with new values in every session.'))),
+    pageHead({ eyebrow: 'Practice and Application', title: 'Practice Exercises', subtitle: 'Short sessions of exercises, one at a time, with new values in every session.' }),
     s && !s.finished && s.items.some((x) => x.status === 'pending')
-      ? h('div', { class: 'next-card', style: { marginBottom: '18px' } }, h('div', { class: 'next-text' }, h('div', { class: 'eyebrow' }, 'Unfinished session'), h('p', {}, `An unfinished ${MODE_NAMES[s.mode] || 'practice'} session: ${s.items.filter((x) => x.status !== 'pending').length} of ${s.items.length} exercises completed.`)), h('button', { class: 'btn primary', onclick: () => ctx.go(s.mode === 'assessment' ? '#/assessment/resume' : '#/practice/resume') }, 'Resume'), h('button', { class: 'btn ghost', onclick: () => { store.clearSession(); ctx.go('#/practice'); } }, 'Discard it'))
+      ? h('div', { class: 'next-card mb-4' }, h('div', { class: 'next-text' }, h('div', { class: 'eyebrow' }, 'Unfinished session'), h('p', {}, `An unfinished ${MODE_NAMES[s.mode] || 'practice'} session: ${s.items.filter((x) => x.status !== 'pending').length} of ${s.items.length} exercises completed.`)), h('button', { class: 'btn primary', onclick: () => ctx.go(s.mode === 'assessment' ? '#/assessment/resume' : '#/practice/resume') }, 'Resume'), h('button', { class: 'btn ghost', onclick: () => { store.clearSession(); ctx.go('#/practice'); } }, 'Discard it'))
       : null,
     h(
       'div',
@@ -61,7 +61,7 @@ function chooser(ctx) {
       h('section', { class: 'panel mode-card' }, icon('target'), h('h2', {}, 'Targeted Review'), h('p', {}, 'Six exercises on concepts answered incorrectly recently or due for review.'), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => ctx.go('#/practice/new/review') }, 'Start review'))),
       h('section', { class: 'panel mode-card' }, icon('book'), h('h2', {}, 'Module Practice'), h('p', {}, 'Eight exercises from a single learning module.'), h('div', { class: 'row' }, modSel, h('button', { class: 'btn', onclick: () => ctx.go(`#/practice/new/module/${modSel.value}`) }, 'Start'))),
     ),
-    h('section', { class: 'panel', style: { marginTop: '16px' } }, h('div', { class: 'setting-row' }, h('span', { class: 'lbl' }, `Show a ${store.data.settings.timerMinutes}-minute timer during sessions`, h('small', {}, 'Optional; it never stops you.')), h('label', { class: 'inline' }, timer, 'Timer on'))),
+    h('section', { class: 'panel mt-4' }, h('div', { class: 'setting-row' }, h('span', { class: 'lbl' }, `Show a ${store.data.settings.timerMinutes}-minute timer during sessions`, h('small', {}, 'Optional; it never stops you.')), h('label', { class: 'inline' }, timer, 'Timer on'))),
   );
 }
 
@@ -69,7 +69,7 @@ export function runner(ctx) {
   const { store } = ctx;
   const s = store.data.session;
   const root = h('div');
-  const head = h('div', { class: 'page-head' });
+  const head = h('header', { class: 'page-head' });
   const progress = h('div', { class: 'session-dots', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': s.items.length });
   const body = h('div');
   root.append(head, progress, body);
@@ -107,7 +107,10 @@ export function runner(ctx) {
     s.index = i;
     const it = s.items[i];
     const title = sessionTitle(s);
-    head.append(h('h1', {}, title), h('div', { class: 'row' }, h('span', { class: 'muted small' }, `Exercise ${i + 1} of ${s.items.length}${it.followUp ? ' · a similar exercise to apply the correction' : ''}`), timerEl, h('button', { class: 'btn small ghost', onclick: () => { store.setSession(s); ctx.go('#/'); } }, 'Pause session')));
+    head.append(
+      h('div', { class: 'page-head-text' }, h('div', { class: 'eyebrow' }, s.mode === 'assessment' ? 'Knowledge Assessment' : 'Practice Exercises'), h('h1', {}, title), h('p', { class: 'page-meta' }, `Exercise ${i + 1} of ${s.items.length}${it.followUp ? ' · a similar exercise to apply the correction' : ''}`)),
+      h('div', { class: 'page-actions' }, timerEl, h('button', { class: 'btn small', title: 'Your answers so far are kept; resume from the dashboard or this page', onclick: () => { store.setSession(s); ctx.go(s.mode === 'assessment' ? '#/assessment' : '#/practice'); } }, 'Pause session')),
+    );
     progress.setAttribute('aria-valuetext', `Exercise ${i + 1} of ${s.items.length}`);
     const ex = generateExercise(it.templateId, it.seed, { guidance: it.guidance, params: it.params || {} });
     const el = renderExercise(ex, {
@@ -158,7 +161,7 @@ export function runner(ctx) {
     const wrong = counted.filter((x) => x.status === 'wrong');
     const weak = [...new Set(wrong.map((x) => x.concept))];
     if (s.mode === 'assessment') store.recordAssessment(s.module || 'all', { correct: ok, total: counted.length, independent: ind });
-    clear(head).append(h('h1', {}, s.mode === 'assessment' ? 'Assessment complete' : 'Session complete'));
+    clear(head).append(h('div', { class: 'page-head-text' }, h('div', { class: 'eyebrow' }, s.mode === 'assessment' ? 'Knowledge Assessment' : 'Practice Exercises'), h('h1', {}, s.mode === 'assessment' ? 'Assessment complete' : 'Session complete')));
     clear(body).append(
       h(
         'section',
@@ -166,7 +169,7 @@ export function runner(ctx) {
         h('div', { class: 'row', style: { gap: '16px', marginBottom: '12px' } }, h('span', { class: 'score' }, `${ok}/${counted.length}`), h('span', { class: 'muted' }, 'correct on the first attempt')),
         h('p', { class: 'prose' }, `${ok} of ${counted.length} exercises were answered correctly on the first attempt${ind ? ` (${ind} without hints)` : ''}${s.timed ? `; time: ${fmt(s.elapsedMs)}` : ''}.`),
         wrong.length ? h('div', {}, h('h3', {}, 'Concepts to review'), h('ul', {}, weak.map((c) => h('li', {}, h('a', { href: `#/practice/new/concept/${c}` }, CONCEPT_BY_ID[c]?.name || c), ' — ', wrong.filter((x) => x.concept === c).map((x) => MISTAKE_LABELS[x.tag] || TYPE_LABELS[x.type] || '').filter(Boolean).join(', '))))) : h('p', {}, 'All exercises were answered correctly.'),
-        h('div', { class: 'row', style: { marginTop: '10px' } }, s.mode === 'assessment' ? h('button', { class: 'btn primary', onclick: () => { store.clearSession(); ctx.go('#/assessment'); } }, 'Back to Knowledge Assessment') : h('button', { class: 'btn primary', onclick: () => { store.clearSession(); ctx.go('#/practice/new/mixed'); } }, 'Start another mixed session'), wrong.length ? h('button', { class: 'btn', onclick: () => { store.clearSession(); ctx.go('#/practice/new/review'); } }, 'Review these concepts') : null, h('button', { class: 'btn ghost', onclick: () => { store.clearSession(); ctx.go('#/'); } }, 'Return to the Learning Dashboard')),
+        h('div', { class: 'row mt-3' }, s.mode === 'assessment' ? h('button', { class: 'btn primary', onclick: () => { store.clearSession(); ctx.go('#/assessment'); } }, 'Back to Knowledge Assessment') : h('button', { class: 'btn primary', onclick: () => { store.clearSession(); ctx.go('#/practice/new/mixed'); } }, 'Start another mixed session'), wrong.length ? h('button', { class: 'btn', onclick: () => { store.clearSession(); ctx.go('#/practice/new/review'); } }, 'Review these concepts') : null, h('button', { class: 'btn ghost', onclick: () => { store.clearSession(); ctx.go('#/'); } }, 'Return to the Learning Dashboard')),
       ),
     );
   }

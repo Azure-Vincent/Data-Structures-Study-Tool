@@ -17,7 +17,7 @@ export function formulasDemo() {
       h('div', { class: 'diagram-box' }, renderTree(t, { levels: true })),
       h(
         'div',
-        { class: 'grid-2', style: { marginTop: '8px' } },
+        { class: 'grid-2 mt-2' },
         h('table', { class: 'vars-table' }, rows),
         h(
           'div',
@@ -41,7 +41,7 @@ export function formulasDemo() {
 export function treeReprDemo() {
   const t = T.fromSpec({ A: ['B', 'C'], B: ['D', 'E'], C: [null, 'G'] }, 'A');
   const wrap = h('div', { class: 'panel' });
-  const info = h('div', { 'aria-live': 'polite', class: 'small', style: { marginTop: '6px' } });
+  const info = h('div', { 'aria-live': 'polite', class: 'small mt-2' });
   let sel = 'E';
   const addr = Object.fromEntries(T.preorder(t).map((id, i) => [id, 100 * (i + 1)]));
   const draw = () => {
@@ -58,7 +58,7 @@ export function treeReprDemo() {
       return h('div', { class: 'chip', style: { borderRadius: '4px', background: id === sel ? 'var(--marker-soft)' : '' } }, `@${addr[id]}  [ ${n.left ? addr[n.left] : 'NULL'} | ${id} | ${n.right ? addr[n.right] : 'NULL'} ]`);
     });
     clear(wrap).append(
-      h('div', { class: 'grid-2' }, h('div', {}, h('h3', {}, 'The tree (click a node)'), h('div', { class: 'diagram-box' }, renderTree(t, { onNode: (id) => { sel = id; draw(); }, mark: [sel], showArray: 0 }))), h('div', {}, h('h3', {}, 'Array (0-based, level order)'), h('div', { class: 'diagram-box' }, svgArr), h('h3', { style: { marginTop: '10px' } }, 'Linked nodes: [left | data | right]'), h('div', { style: { display: 'grid', gap: '4px', fontFamily: 'var(--mono)' } }, nodes))),
+      h('div', { class: 'grid-2' }, h('div', {}, h('h3', {}, 'The tree (click a node)'), h('div', { class: 'diagram-box' }, renderTree(t, { onNode: (id) => { sel = id; draw(); }, mark: [sel], showArray: 0 }))), h('div', {}, h('h3', {}, 'Array (0-based, level order)'), h('div', { class: 'diagram-box' }, svgArr), h('h3', { class: 'mt-3' }, 'Linked nodes: [left | data | right]'), h('div', { style: { display: 'grid', gap: '4px', fontFamily: 'var(--mono)' } }, nodes))),
       info,
     );
     const i0 = num[sel] - 1;
